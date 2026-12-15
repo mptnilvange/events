@@ -589,9 +589,7 @@ if(WHATSAPP){document.querySelectorAll('a.wa').forEach(a=>{a.href=WHATSAPP;a.hid
 const MAIL_TO='mptnilvange-events@proton.me';
 // Envoi direct par FormSubmit (gratuit, sans compte). La 1re inscription envoie un e-mail « Activate Form » à MAIL_TO : cliquer dessus une fois.
 // Si l'envoi échoue (formulaire pas encore activé, service en panne…), le visiteur garde le bouton e-mail pré-rempli.
-// Web3Forms (prioritaire si une clé est renseignée) : clé d'accès reçue par e-mail sur web3forms.com, publique par nature.
-const WEB3FORMS_KEY='';
-const FORM_ENDPOINT=WEB3FORMS_KEY?'https://api.web3forms.com/submit':'https://formsubmit.co/ajax/'+MAIL_TO;
+const FORM_ENDPOINT='https://formsubmit.co/ajax/'+MAIL_TO;
 const COMMON=[['mail','E-mail','email',1,1,'email'],['tel','Téléphone','tel',1,1,'tel']];
 const RGPD=[['rgpd',"J'accepte que la MPT de Nilvange utilise ces informations pour gérer mon inscription.",'check',1]];
 const FORMS={
@@ -637,7 +635,6 @@ document.querySelectorAll('[data-form]').forEach(box=>{const e=EVENTS.find(x=>x.
   if(FORM_ENDPOINT){const data={_subject:subj,_template:'table',_captcha:'false','Événement':`${evt} (${when(e)})`};
    F.fields.forEach(([id,l,t])=>{data[l.length>60?'Conditions':l]=t==='check'?(v[id]?'oui':'non'):(v[id]||'-')});
    if(v.mail)data._replyto=v.mail;
-   if(WEB3FORMS_KEY){data.access_key=WEB3FORMS_KEY;data.subject=subj;data.from_name='Site MPT Nilvange Events';if(v.mail)data.replyto=v.mail;['_subject','_template','_captcha','_replyto'].forEach(k=>delete data[k])}
    const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='Envoi en cours…';
    fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)})
     .then(r=>r.ok?r.json():{}).then(j=>done(String(j.success)==='true')).catch(()=>done(false))
