@@ -587,8 +587,9 @@ if(WHATSAPP){document.querySelectorAll('a.wa').forEach(a=>{a.href=WHATSAPP;a.hid
 
 // formulaires d'inscription, adaptés au type d'événement
 const MAIL_TO='mptnilvange-events@proton.me';
-// Une fois le site hébergé : mettre ici l'adresse d'un service de formulaires (ex. Formspree) pour un envoi direct, sans passer par la messagerie du visiteur.
-const FORM_ENDPOINT='';
+// Envoi direct par FormSubmit (gratuit, sans compte). La 1re inscription envoie un e-mail « Activate Form » à MAIL_TO : cliquer dessus une fois.
+// Si l'envoi échoue (formulaire pas encore activé, service en panne…), le visiteur garde le bouton e-mail pré-rempli.
+const FORM_ENDPOINT='https://formsubmit.co/ajax/'+MAIL_TO;
 const COMMON=[['mail','E-mail','email',1,1,'email'],['tel','Téléphone','tel',1,1,'tel']];
 const RGPD=[['rgpd',"J'accepte que la MPT de Nilvange utilise ces informations pour gérer mon inscription.",'check',1]];
 const FORMS={
@@ -631,7 +632,13 @@ document.querySelectorAll('[data-form]').forEach(box=>{const e=EVENTS.find(x=>x.
   const done=sent=>{ok.innerHTML=sent?`<h3>Merci ${esc(F.who(v))} !</h3><p>Votre inscription à « ${esc(evt)} » a bien été envoyée à la MPT. Vous recevrez une confirmation.</p>`:
    `<h3>Dernière étape, ${esc(F.who(v))} !</h3><p>Envoyez votre inscription à « ${esc(evt)} » par e-mail : le message est déjà rédigé.</p><p><a class="btn r" href="${mail}">Envoyer l'e-mail d'inscription</a></p><p>Si le bouton ne fonctionne pas, écrivez à <b>${MAIL_TO}</b> en indiquant ces informations :</p><pre style="white-space:pre-wrap;font:14px/1.5 'Source Sans 3',sans-serif;margin:0">${esc(body)}</pre>`;
    ok.classList.add('on');form.reset();ok.scrollIntoView({block:'center'})};
-  if(FORM_ENDPOINT){fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:subj,evenement:e.t,...v})}).then(r=>done(r.ok)).catch(()=>done(false))}else done(false)})});
+  if(FORM_ENDPOINT){const data={_subject:subj,_template:'table',_captcha:'false','Événement':`${evt} (${when(e)})`};
+   F.fields.forEach(([id,l,t])=>{data[l.length>60?'Conditions':l]=t==='check'?(v[id]?'oui':'non'):(v[id]||'-')});
+   if(v.mail)data._replyto=v.mail;
+   const b=form.querySelector('button[type=submit]');b.disabled=true;b.textContent='Envoi en cours…';
+   fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)})
+    .then(r=>r.ok?r.json():{}).then(j=>done(String(j.success)==='true')).catch(()=>done(false))
+    .finally(()=>{b.disabled=false;b.textContent=F.btn})}else done(false)})});
 let goTo='';
 document.addEventListener('click',ev=>{const a=ev.target.closest('[data-goto]');if(!a)return;const id=a.dataset.goto;
  if(a.tagName==='BUTTON'||a.getAttribute('href')===location.hash){ev.preventDefault();$(id)?.scrollIntoView({block:'start'})}else goTo=id});
